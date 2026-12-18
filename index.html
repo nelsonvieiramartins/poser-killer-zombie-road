@@ -47,6 +47,16 @@ body.l2 #turboBtn:active{transform:translateY(4px)}
 <body>
 <style>
 #game{position:fixed;inset:0;width:100%;height:100%;display:block}
+@media (pointer:coarse) and (max-width:900px){
+  body{background:#0a081e}
+  #game{height:80dvh}
+  #joy{bottom:calc(10dvh - 66px)}
+  #heavyBtn{bottom:calc(10dvh - 40px)}
+  body.l2 #turboBtn{bottom:calc(10dvh - 40px)}
+  #pedalBtn{bottom:calc(10dvh - 56px)}
+  .ctl{bottom:calc(10dvh - 32px)}
+  #turboBtn{bottom:calc(10dvh - 40px)}
+}
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 14px 0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;text-shadow:0 2px 0 #000,0 0 6px #000}
 #score{font:800 30px/1 Rubik,sans-serif}
 #lvl{font:800 12px/1.4 Rubik,sans-serif;opacity:.75;letter-spacing:.5px}
@@ -133,7 +143,7 @@ h2{font:400 44px/1.05 "Metal Mania",Rubik,serif;margin:0;color:#fff;text-shadow:
     <button class="go alt" id="start2" disabled>FASE 2 — CEMITÉRIO</button>
     <button class="go alt" id="startBoss" disabled>🧛 DIRETO PRO BOSS</button></div>
     <div class="btns"><button class="go alt mini" id="fsTitle">⛶ Tela cheia</button><button class="go alt mini" id="soundTitle">♪ Som</button></div>
-    <div class="ver">FUEL GAMES STUDIO • V3.4.5</div>
+    <div class="ver">FUEL GAMES STUDIO • V3.4.6</div>
   </div>
 </div>
 <div class="screen" id="over" hidden>
@@ -273,8 +283,9 @@ const WW = 1080;                       // reference width of the art
 const LANES = [1255, 1345, 1435];      // wheel line of each lane (art coords)
 let S = 1, VW = 1080, VH = 1920, OY = 0, dpr = 1, skyGrad = null, grassGrad = null;
 function resize() {
-  dpr = Math.min(window.devicePixelRatio || 1, innerWidth * innerHeight > 900000 ? 1.25 : 1.75);
-  cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
+  const gameH = matchMedia('(pointer:coarse) and (max-width:900px)').matches ? innerHeight * 0.8 : innerHeight;
+  dpr = Math.min(window.devicePixelRatio || 1, innerWidth * gameH > 900000 ? 1.25 : 1.75);
+  cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(gameH * dpr);
   const px = cv.width * cv.height;
   if (px > 1500000) { const k = Math.sqrt(1500000 / px); cv.width = Math.round(cv.width * k); cv.height = Math.round(cv.height * k); dpr = cv.width / innerWidth; }
   skyGrad = grassGrad = null;
