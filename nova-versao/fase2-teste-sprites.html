@@ -58,8 +58,8 @@ const NAT={z1:{idle:1,walk:-1,atk:-1,hurt:1,ko:1},z2:{idle:1,walk:1,atk:1,hurt:1
 function spawn(){
   spawnAlt++;const sid=spawnAlt*7+3;
   const lane=LANES[Math.floor(Math.random()*3)];
-  if(spawnAlt%2===1){zombies.push({type:'z2',x:920+Math.random()*140,y:lane,face:-1,hp:100,st:'rise',t0:now,hitDone:false,spd:30,koKey:'z2_ko',sid:sid});}
-  else{zombies.push({type:'z1',x:1210,y:lane,face:-1,hp:100,st:'walk',t0:now,hitDone:false,spd:36,koKey:'z1_ko',sid:sid});}
+  if(spawnAlt%2===1){zombies.push({type:'z2',x:920+Math.random()*140,y:lane,face:-1,hp:100,st:'rise',t0:now,hitDone:false,spd:36,koKey:'z2_ko',sid:sid});}
+  else{zombies.push({type:'z1',x:1210,y:lane,face:-1,hp:100,st:'walk',t0:now,hitDone:false,spd:43,koKey:'z1_ko',sid:sid});}
 }
 function heroHit(){
   if(now<hero.invuln||hero.st==='ko')return;
@@ -67,13 +67,13 @@ function heroHit(){
   if(hero.hp<=0){hero.hp=0;hero.st='ko';hero.t0=now;}
   else if(hero.st!=='atk'&&hero.st!=='power'){hero.st='hurt';hero.t0=now;}
 }
-function zDamage(z,dmg){
+function zDamage(z,dmg,powered){
   if(z.st==='ko')return;
   z.hp-=dmg;
   if(z.hp<=0){z.st='ko';z.t0=now;kills++;
     if(z.type==='z1'){z1deaths++;
-      if(z1deaths%2===1)heads.push({kind:'giro',x:z.x-z.face*26,y:z.y-148,gy:z.y-16,vx:-z.face*175,vy:-270,t0:now,bounced:false,size:92*laneScale(z.y)});
-      else heads.push({kind:'front',x:z.x,y:z.y-150,t0:now,size:64*laneScale(z.y)});}
+      if(z1deaths%5===0||powered)heads.push({kind:'front',x:z.x,y:z.y-150,t0:now,size:64*laneScale(z.y)});
+      else heads.push({kind:'giro',x:z.x-z.face*26,y:z.y-148,gy:z.y-16,vx:-z.face*175,vy:-270,t0:now,bounced:false,size:92*laneScale(z.y)});}
     else{z2deaths++;z.koKey=z2deaths%2?'z2_ko':'z2_ko2';}
   } else {z.st='hurt';z.t0=now;}
 }
@@ -95,7 +95,7 @@ function update(dt){
   if(hero.st==='atk'){const f=fr(S.h_atk,hero.t0,false);
     if(f>=4&&!hero.hitDone){hero.hitDone=true;const dmg=now<hero.powerUntil?68:34;
       for(const z of zombies){if(z.st==='ko'||z.st==='rise')continue;const dx=(z.x-hero.x)*hero.face;
-        if(dx>0&&dx<175&&Math.abs(z.y-hero.y)<30)zDamage(z,dmg);}}
+        if(dx>0&&dx<175&&Math.abs(z.y-hero.y)<30)zDamage(z,dmg,now<hero.powerUntil);}}
     if(done(S.h_atk,hero.t0)){hero.st='idle';hero.t0=now;}}
   else if(hero.st==='hurt'&&done(S.h_hurt,hero.t0)){hero.st='idle';hero.t0=now;}
   else if(hero.st==='power'&&done(S.h_power,hero.t0)){hero.st='idle';hero.t0=now;hero.powerUntil=now+6000;}
@@ -106,8 +106,8 @@ function update(dt){
     let ly=0; if(keys['arrowup']||keys['w'])ly=-1; if(keys['arrowdown']||keys['s'])ly=1;
     const run=keys['shift'];
     if(mv)hero.face=mv;
-    if(mv)hero.x=Math.max(60,Math.min(1090,hero.x+mv*(run?255:155)*dt));
-    if(ly)hero.y=Math.max(462,Math.min(588,hero.y+ly*115*dt));
+    if(mv)hero.x=Math.max(60,Math.min(1090,hero.x+mv*(run?300:185)*dt));
+    if(ly)hero.y=Math.max(462,Math.min(588,hero.y+ly*135*dt));
     if(mv||ly){const ns=run?'run':'walk'; if(hero.st!==ns){hero.st=ns;hero.t0=now;}}
     else if(hero.st==='walk'||hero.st==='run'){hero.st='idle';hero.t0=now;}
     if((keys[' ']||keys['j'])&&hero.jumpT<0){hero.st='atk';hero.t0=now;hero.hitDone=false;}
@@ -124,7 +124,7 @@ function update(dt){
     const dx=hero.x-z.x,dy=hero.y-z.y;
     if(z.st==='walk'){
       if(Math.abs(dx)<100&&Math.abs(dy)<28){z.st='atk';z.t0=now;z.hitDone=false;}
-      else{z.x+=Math.sign(dx)*z.spd*dt;z.y+=Math.abs(dy)>4?Math.sign(dy)*Math.min(Math.abs(dy),16*dt):0;}
+      else{z.x+=Math.sign(dx)*z.spd*dt;z.y+=Math.abs(dy)>4?Math.sign(dy)*Math.min(Math.abs(dy),19*dt):0;}
     } else if(z.st==='atk'){
       const sh=S[z.type+'_atk'],f=fr(sh,z.t0,false),contact=z.type==='z1'?4:10;
       if(f>=contact&&!z.hitDone){z.hitDone=true;
@@ -134,7 +134,7 @@ function update(dt){
   }
   zombies=zombies.filter(z=>!(z.st==='ko'&&(now-z.t0)>3200));
   for(const h of heads){
-    if(h.kind==='front'){if(now-h.t0>=640){crack={x:h.x+(VW/2-h.x)*0.55,y:h.y+(VH*0.44-h.y)*0.55,t0:now};shakeT=now;h.dead=true;}continue;}
+    if(h.kind==='front'){if(now-h.t0>=420){crack={x:h.x+(VW/2-h.x)*0.55,y:h.y+(VH*0.44-h.y)*0.55,t0:now};shakeT=now;h.dead=true;}continue;}
     const t=(now-h.t0)/1000;h.x+=h.vx*dt;h.y+=h.vy*dt;h.vy+=720*dt;
     if(h.y>h.gy&&!h.bounced){h.y=h.gy;h.vy*=-0.42;h.bounced=true;} }
   heads=heads.filter(h=>!h.dead&&(now-h.t0)<1700);
@@ -174,7 +174,7 @@ function draw(){
       if(z.st!=='rise')shadow(z.x-z.face*10,z.y-11,58*sc,z.sid||7);
       let key,f,alpha=1;
       if(z.st==='rise'){key='z2_rise';f=fr(S.z2_rise,z.t0,false);}
-      else if(z.st==='ko'){key=z.koKey;f=fr(S[key],z.t0,false);if(now-z.t0>2400)alpha=Math.max(0,1-(now-z.t0-2400)/800);}
+      else if(z.st==='ko'){key=z.koKey;f=z.type==='z2'?Math.min(S[key].n-1,Math.floor((now-z.t0)/1000*S[key].fps*1.35)):fr(S[key],z.t0,false);if(now-z.t0>2400)alpha=Math.max(0,1-(now-z.t0-2400)/800);}
       else if(z.st==='hurt'){key=z.type+'_hurt';f=fr(S[key],z.t0,false);}
       else if(z.st==='atk'){key=z.type+'_atk';f=fr(S[key],z.t0,false);}
       else if(z.st==='walk'){key=z.type+'_walk';f=fr(S[key],z.t0,true);}
@@ -185,7 +185,7 @@ function draw(){
     }
   }
   for(const h of heads){
-    if(h.kind==='front'){const p=Math.min(1,(now-h.t0)/640),e=p*p;
+    if(h.kind==='front'){const p=Math.min(1,(now-h.t0)/420),e=p*p;
       const cx=h.x+(VW/2-h.x)*0.55*e,cy=h.y+(VH*0.44-h.y)*0.55*e,sz=h.size*(1+e*8.5);
       ctx.save();ctx.translate(cx,cy);ctx.rotate(Math.sin(p*5)*0.08);
       ctx.drawImage(frontImg,-sz/2,-sz/2,sz,sz);ctx.restore();continue;}
